@@ -8,6 +8,7 @@ import type {
   FormInfo,
   FormValue as FormValueWire,
   FormWhen as FormWhenWire,
+  IntegrationCommandMethod as IntegrationCommandMethodWire,
   IntegrationExternalMethod as IntegrationExternalMethodWire,
   IntegrationInfo,
   IntegrationKeyMethod as IntegrationKeyMethodWire,
@@ -35,6 +36,7 @@ export type Skill = SkillInfo
 export type Provider = ProviderInfo
 export type Integration = IntegrationInfo
 export type IntegrationConnection = ConnectionInfo
+export type IntegrationCommandMethod = IntegrationCommandMethodWire
 export type IntegrationExternalMethod = IntegrationExternalMethodWire
 export type IntegrationKeyMethod = IntegrationKeyMethodWire
 export type IntegrationOAuthMethod = IntegrationOAuthMethodWire

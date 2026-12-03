@@ -42,6 +42,7 @@ import {
   readProviderApiKeySetting,
   type CredentialConnection,
 } from './providerAuth';
+import { isWellKnownSource, URL_SIGN_IN_ID } from './provider-command';
 import { ProviderGrid } from './ProviderGrid';
 import { canDisableProviders, useDisabledProviders } from './providerPolicy';
 import { useProviderIntegrations } from './useProviderIntegrations';
@@ -56,6 +57,8 @@ import { ProviderLogoImageControl } from './ProviderLogoImageControl';
 import { providerLogoUploadSupported, removeProviderLogo, uploadProviderLogo } from '@/lib/customProviderLogos';
 
 import { ProviderAuthMethodCards } from './ProviderAuthMethodCards';
+import { ProviderCandidateSignIn } from './ProviderCandidateSignIn';
+import { ProviderUrlSignIn } from './ProviderUrlSignIn';
 import { ProviderAuthMethodsLoading } from './ProviderAuthMethodsLoading';
 import type { IntegrationKeyRequest } from './ProviderApiKeyForm';
 import {
@@ -180,6 +183,7 @@ export const ProvidersPage: React.FC = () => {
   const [lastCustomPersistId, setLastCustomPersistId] = React.useState<string | null>(null);
   const isAddMode = selectedProviderId === ADD_PROVIDER_ID;
   const isCustomCreateMode = isAddMode && candidateProviderId === CUSTOM_PROVIDER_ID;
+  const isUrlSignInMode = isAddMode && candidateProviderId === URL_SIGN_IN_ID;
   const isCustomEditMode = Boolean(
     editingCustomProviderId
     && selectedProviderId
@@ -209,7 +213,7 @@ export const ProvidersPage: React.FC = () => {
 
     if (
       candidateProviderId
-      && candidateProviderId !== CUSTOM_PROVIDER_ID
+      && candidateProviderId !== CUSTOM_PROVIDER_ID && candidateProviderId !== URL_SIGN_IN_ID && !isWellKnownSource(candidateProviderId)
       && !unconnectedProviders.some((provider) => provider.id === candidateProviderId)
     ) {
       setCandidateProviderId('');
@@ -401,6 +405,7 @@ export const ProvidersPage: React.FC = () => {
     refreshIntegrations();
     void loadProviders({ directory: settingsDirectory, source: 'settings:providers', fresh: true });
   };
+  const handleSourceSignedIn = () => { setCandidateProviderId(''); handleRemoveSettled(true); };
 
   const runAccountAction = async (
     account: CredentialConnection,
@@ -483,6 +488,7 @@ export const ProvidersPage: React.FC = () => {
           loadFailed={integrationsLoadFailed}
           onSelect={setCandidateProviderId}
           onSelectCustom={() => setCandidateProviderId(CUSTOM_PROVIDER_ID)}
+          onSelectUrlSignIn={() => setCandidateProviderId(URL_SIGN_IN_ID)}
         />
       </SettingsPageLayout>
     );
@@ -492,11 +498,11 @@ export const ProvidersPage: React.FC = () => {
     const candidateBackButton = (
       <SettingsBackButton label={t('settings.providers.page.back')} onClick={() => setCandidateProviderId('')} />
     );
-    const candidateName = unconnectedProviders?.find((provider) => provider.id === candidateProviderId)?.name ?? candidateProviderId;
+    const candidateName = isUrlSignInMode ? t('settings.providers.urlSignIn.title') : unconnectedProviders?.find((provider) => provider.id === candidateProviderId)?.name ?? candidateProviderId;
     return (
       <SettingsPageLayout
         title={isCustomCreateMode ? t('settings.providers.page.connect.title') : candidateName}
-        titleLeading={isCustomCreateMode ? candidateBackButton : (
+        titleLeading={isCustomCreateMode || isUrlSignInMode ? candidateBackButton : (
           <span className="flex items-center gap-2">
             {candidateBackButton}
             <ProviderLogo providerId={candidateProviderId} className="h-5 w-5 shrink-0" />
@@ -523,7 +529,7 @@ export const ProvidersPage: React.FC = () => {
               }
               onSubmit={handleSaveCustomProvider}
             />
-          ) : (
+          ) : isUrlSignInMode ? <ProviderUrlSignIn directory={settingsDirectory} onConnected={handleSourceSignedIn} /> : (
             <SettingsSection
               title={t('settings.providers.page.auth.title')}
               settingsItem="providers.auth"
@@ -532,29 +538,15 @@ export const ProvidersPage: React.FC = () => {
               {authLoading ? (
                 <p className="typography-meta text-muted-foreground">{t('settings.providers.page.auth.loadingMethods')}</p>
               ) : (
-                <>
-                  {(() => {
-                    const candidateIntegration = findIntegrationForProvider(integrations ?? [], candidateProviderId);
-                    return (
-                      <ProviderAuthMethodCards
-                        key={candidateProviderId}
-                        integrationId={candidateProviderId}
-                        showApiKey={shouldShowApiKeyAuth(candidateIntegration)}
-                        keyMethod={getKeyMethod(candidateIntegration)}
-                        signInIntegrationId={getSignInIntegrationId(candidateProviderId)}
-                        signInMethods={getSignInMethods(
-                          findIntegrationForProvider(integrations ?? [], getSignInIntegrationId(candidateProviderId)),
-                        )}
-                        credentials={[]}
-                        canAdd
-                        directory={settingsDirectory}
-                        connectKey={connectIntegrationKey}
-                        onKeySaved={() => markAuthWriteSucceeded(candidateProviderId)}
-                        onSignedIn={() => handleOAuthConnected(candidateProviderId)}
-                      />
-                    );
-                  })()}
-                </>
+                <ProviderCandidateSignIn
+                  providerId={candidateProviderId}
+                  integrations={integrations ?? []}
+                  directory={settingsDirectory}
+                  connectKey={connectIntegrationKey}
+                  onKeySaved={() => markAuthWriteSucceeded(candidateProviderId)}
+                  onSignedIn={() => handleOAuthConnected(candidateProviderId)}
+                  onSourceSignedIn={handleSourceSignedIn}
+                />
               )}
             </SettingsSection>
           )}

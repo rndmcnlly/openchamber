@@ -29,7 +29,7 @@ const listCatalogProviders = (catalog: IntegrationCatalog): ConnectableProvider[
   .filter((integration) => !integration.id.startsWith('mcp_')
     && !catalog.webSearchIds?.has(integration.id)
     && !isWebSearchIntegration(integration))
-  .map((integration) => ({ id: integration.id, name: integration.name || integration.id }))
+  .map((integration) => ({ id: integration.id, name: integration.id.includes('://') ? integration.id : integration.name || integration.id }))
   .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
 
 export const listCanonicalProviders = (catalog: IntegrationCatalog): ConnectableProvider[] =>

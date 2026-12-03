@@ -47,6 +47,14 @@ describe('listConnectableProviders', () => {
     expect(result.map((provider) => provider.id)).toEqual(['exa']);
   });
 
+  test('names a well-known source by its address, so two sources on one host stay apart', () => {
+    const result = listConnectableProviders(catalog([
+      integration('https://api.example.edu', 'api.example.edu'),
+      integration('https://api.example.edu/sealed', 'api.example.edu'),
+    ]), new Set());
+    expect(result.map((provider) => provider.name)).toEqual(['https://api.example.edu', 'https://api.example.edu/sealed']);
+  });
+
   test('falls back to the id when an integration has no name', () => {
     expect(listConnectableProviders(catalog([integration('local', '')]), new Set())).toEqual([{ id: 'local', name: 'local' }]);
   });

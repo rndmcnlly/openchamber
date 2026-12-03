@@ -30,14 +30,16 @@ interface ProviderConnectPickerProps {
   loadFailed: boolean;
   onSelect: (providerId: string) => void;
   onSelectCustom: () => void;
+  onSelectUrlSignIn: () => void;
 }
 
-export const ProviderConnectPicker: React.FC<ProviderConnectPickerProps> = ({ providers, loadFailed, onSelect, onSelectCustom }) => {
+export const ProviderConnectPicker: React.FC<ProviderConnectPickerProps> = ({ providers, loadFailed, onSelect, onSelectCustom, onSelectUrlSignIn }) => {
   const { t } = useI18n();
   const [query, setQuery] = React.useState('');
   const [showAll, setShowAll] = React.useState(false);
   const { popular, others } = React.useMemo(() => splitConnectableProviders(providers ?? []), [providers]);
   const customLabel = t('settings.providers.page.custom.title');
+  const urlSignInLabel = t('settings.providers.urlSignIn.title');
 
   if (providers === null) {
     return (
@@ -58,10 +60,11 @@ export const ProviderConnectPicker: React.FC<ProviderConnectPickerProps> = ({ pr
   if (query.trim().length > 0) {
     const matches = rankByQuery(providers, query, (provider) => [provider.name, provider.id]);
     const customMatches = matchesRankQuery([customLabel, 'other', 'custom', 'openai-compatible'], query);
+    const urlSignInMatches = matchesRankQuery([urlSignInLabel, 'url', 'well-known', 'auth login', 'organization'], query);
     return (
       <>
         {search}
-        {matches.length === 0 && !customMatches ? (
+        {matches.length === 0 && !customMatches && !urlSignInMatches ? (
           <p className="py-6 typography-meta text-muted-foreground">{t('settings.providers.page.connect.noProvidersFound')}</p>
         ) : (
           <div className={ROW_GRID_CLASS}>
@@ -70,6 +73,12 @@ export const ProviderConnectPicker: React.FC<ProviderConnectPickerProps> = ({ pr
               <button type="button" className={ROW_CLASS} onClick={onSelectCustom}>
                 <Icon name="add" className="size-4 shrink-0 text-muted-foreground" />
                 <span className="truncate">{customLabel}</span>
+              </button>
+            ) : null}
+            {urlSignInMatches ? (
+              <button type="button" className={ROW_CLASS} onClick={onSelectUrlSignIn}>
+                <Icon name="add" className="size-4 shrink-0 text-muted-foreground" />
+                <span className="truncate">{urlSignInLabel}</span>
               </button>
             ) : null}
           </div>
@@ -96,6 +105,11 @@ export const ProviderConnectPicker: React.FC<ProviderConnectPickerProps> = ({ pr
             />
           ))}
           <SettingsAddCard label={customLabel} hint={t('settings.providers.connect.customHint')} onClick={onSelectCustom} />
+          <SettingsAddCard
+            label={urlSignInLabel}
+            hint={t('settings.providers.urlSignIn.hint')}
+            onClick={onSelectUrlSignIn}
+          />
         </div>
       </SettingsSection>
 

@@ -170,6 +170,44 @@ login, AWS profile for Bedrock) asks only its form and calls
 `integration.connect.external`, which stores a reference to credentials managed
 outside OpenCode; the account then lists as "External credentials".
 
+**Sign in from URL** (`providers/ProviderUrlSignIn.tsx`) is the GUI for
+`opencode auth login <url>`. It sends the address to
+`experimental.integration.wellknown.add`, which makes OpenCode read
+`<address>/.well-known/opencode` and register the source as an integration
+whose ID is the address. That integration has one `command` method, rendered by
+`providers/ProviderCommandSignIn.tsx`. A well-known source already in the
+catalog, opened from the connect picker's list, gets the same component through
+`providers/ProviderCandidateSignIn.tsx`, which keeps every other integration on
+the API key and sign-in cards even when a plugin gives it a `command` method.
+The picker names a well-known source by its address, because OpenCode names it
+by hostname and one host can publish several sources.
+The attempt's start, status polling, cancel and cancel-on-unmount live in
+`hooks/useIntegrationCommandAttempt.ts`.
+
+The command runs on the OpenCode host with stdin closed. Its stderr reaches the
+status as text, and OpenCode stores what it prints on stdout as the credential.
+After sign-in OpenCode loads the source's config through its full config
+parser. Unlike Console documents, which keep only an allowlist, that config can
+add plugins and local MCP servers, so the review screen says so before the
+command runs. A source can define several providers, so a finished sign-in
+returns to the grid instead of opening one provider.
+
+### Why the review reads OpenCode's record and not the manifest
+
+OpenCode 2.4 has no read-only preview: `wellknown.add` saves the source before
+anything is reviewed. Fetching the manifest separately for review would need a
+server route in every runtime, and the command OpenCode later runs could differ
+from the one shown. The review shows the argv from `integration.get` instead,
+which is what `integration.command.connect` runs. A source added and never
+signed in to stays registered, because the HTTP API has no route that removes
+it. Without a credential it loads no config.
+
+### Why the output is shown as text
+
+A provider's sign-in command can print an approval link, a device code, a
+sentence or nothing. The page shows the text as it arrives, with http(s)
+addresses as links (`splitCommandOutput`), and extracts nothing.
+
 A provider's credentials show as one collapsible card per kind: API key,
 browser sign-in, credentials on the server machine
 (`providers/ProviderAuthMethodCards.tsx`, built on the Integrations page's

@@ -1206,7 +1206,7 @@ const SETTINGS_SEARCH_ITEMS: readonly SettingsSearchItem[] = [
     id: 'providers.connect',
     page: 'providers',
     titleKey: 'settings.providers.page.connect.title',
-    keywords: ['add provider', 'connect provider', 'credentials'],
+    keywords: ['add provider', 'connect provider', 'credentials', 'sign in from url', 'well-known', 'auth login'],
   },
   {
     id: 'providers.classification',
